@@ -199,7 +199,6 @@
       <div class="slots" id="slots"></div>
       <p class="slothint" id="slotHint"></p>
       <div class="chips" id="chips"></div>
-      <button class="btn primary" id="addBox" type="button">Box toevoegen</button>
     </div>
     <div class="boxes" id="boxes"></div>
   </section>
@@ -406,8 +405,11 @@ function boxSummary(b){
   const c = {}; b.forEach(id => c[id] = (c[id]||0) + 1);
   return Object.entries(c).map(([id,n]) => `${n}× ${prod(id).name}`).join(", ");
 }
+let boxNet = false;
 function renderBox(){
-  const N = CONFIG.boxGrootte, full = state.box.length >= N;
+  const N = CONFIG.boxGrootte;
+  if (state.box.length >= N){ state.boxes.push(state.box.slice(0,N)); state.box = []; boxNet = true; }   // vol = automatisch toegevoegd
+  else if (state.box.length) boxNet = false;
   $("boxIntro").textContent = `Kies ${N} cookies uit voor je cadeaubox.`;
   $("boxPrice").innerHTML = `${eur(CONFIG.boxPrijs)}<small>per box</small>`;
   $("slots").innerHTML = Array.from({length:N}, (_,i) => {
@@ -416,13 +418,10 @@ function renderBox(){
       ? `<button class="slot filled" data-slot="${i}" aria-label="Haal ${prod(id).name} uit de box"><img src="${prod(id).img}" alt=""></button>`
       : `<button class="slot" disabled aria-label="Lege plek"></button>`;
   }).join("");
-  $("slotHint").textContent = full ? "Je box is vol. Voeg hem toe aan je bestelling." :
+  $("slotHint").textContent = boxNet ? "Je cadeaubox is toegevoegd aan je bestelling. Nog een box? Kies opnieuw 4 cookies." :
     `Kies nog ${N - state.box.length} ${N - state.box.length === 1 ? "cookie" : "cookies"}. Tik op een cookie om hem toe te voegen in de box.`;
   $("chips").innerHTML = FLAVORS.map(p =>
-    `<button class="chip" data-chip="${p.id}" ${full ? "disabled" : ""}><span class="zw" data-zoom="${p.id}" data-ctx="box"><img src="${p.img}" alt=""></span>${p.name}</button>`).join("");
-  const add = $("addBox");
-  if (full) add.removeAttribute("aria-disabled"); else add.setAttribute("aria-disabled","true");
-  add.disabled = !full;
+    `<button class="chip" data-chip="${p.id}"><span class="zw" data-zoom="${p.id}" data-ctx="box"><img src="${p.img}" alt=""></span>${p.name}</button>`).join("");
   $("boxes").innerHTML = state.boxes.map((b,i) =>
     `<div class="boxrow"><b>Cadeaubox ${i+1}</b> · ${eur(CONFIG.boxPrijs)}<br>${boxSummary(b)}<button data-delbox="${i}">Verwijder</button></div>`).join("");
 }
@@ -474,8 +473,8 @@ function update(){
 
   const problems = [];
   if (!state.mode) problems.push("kies afhalen of bezorgen");
-  else if (!lines.length) problems.push(bez ? "kies je losse cookies" : sintOpen ? "kies een Sinterklaas box, stel je cadeaubox samen of kies losse cookies" : "stel je cadeaubox samen of kies losse cookies");
-  if (state.box.length) problems.push("je box is nog niet toegevoegd");
+  else if (!lines.length && !state.box.length) problems.push(bez ? "kies je losse cookies" : sintOpen ? "kies een Sinterklaas box, stel je cadeaubox samen of kies losse cookies" : "stel je cadeaubox samen of kies losse cookies");
+  if (state.box.length) problems.push(`je cadeaubox is nog niet vol (kies nog ${CONFIG.boxGrootte - state.box.length})`);
   if (state.mode && !state.day) problems.push(bez ? "kies een verzenddag" : "kies een afhaalmoment");
   if (!name) problems.push("vul je naam in");
   if (!phone) problems.push("vul je telefoonnummer in");
@@ -548,8 +547,7 @@ document.addEventListener("click", e => {
   if (t.dataset.mode){ if (state.mode !== t.dataset.mode) state.day = null; state.mode = t.dataset.mode; applyMode(); return; }
   if (t.dataset.chip && state.box.length < CONFIG.boxGrootte){ state.box.push(t.dataset.chip); renderBox(); }
   if (t.dataset.slot){ state.box.splice(+t.dataset.slot, 1); renderBox(); }
-  if (t.id === "addBox" && state.box.length === CONFIG.boxGrootte){ state.boxes.push(state.box); state.box = []; renderBox(); }
-  if (t.dataset.delbox){ state.boxes.splice(+t.dataset.delbox, 1); renderBox(); }
+  if (t.dataset.delbox){ state.boxes.splice(+t.dataset.delbox, 1); boxNet = false; renderBox(); }
   if (t.id === "copy"){
     const text = $("message").textContent;
     const done = ok => { t.textContent = ok ? "Gekopieerd ✓" : "Kopiëren lukte niet, selecteer de tekst"; setTimeout(()=>t.textContent="Kopieer tekst", 2500); };
