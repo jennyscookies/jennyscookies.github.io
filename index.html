@@ -447,7 +447,7 @@ function renderDays(){
   const lijst = curDays();
   $("deadlineNote").innerHTML = !lijst.length
     ? `Er kan op dit moment niet besteld worden. Houd Instagram in de gaten voor nieuwe data!`
-    : bez ? `Bestel vóór ${DAGEN[CONFIG.deadlineDag]} ${CONFIG.deadlineUur}:00 uur, dan wordt je bestelling ${DAGEN[CONFIG.verzenddag]} verzonden.<br>Let op: de verzenddag is niet automatisch de bezorgdag.`
+    : bez ? `Bestel vóór ${DAGEN[CONFIG.deadlineDag]} ${CONFIG.deadlineUur}:00 uur, dan wordt je bestelling ${DAGEN[CONFIG.verzenddag]} verzonden.<br>Let op: de verzenddag is niet automatisch de bezorgdag.<br>Verzending alleen binnen Nederland.`
           : `Bestellen kan tot de ${DAGEN[CONFIG.deadlineDag]} vóór je afhaaldag, ${CONFIG.deadlineUur}:00 uur.`;
   const opts = lijst.map((x,i) => ({key:"d"+i, d:x.d, title:fmt(x.d), sub: bez ? `Verzenddag` : `${CONFIG.afhaaltijd} uur`, wide:true}));
   const metSint = !bez && (state.qty.sint||0) > 0;
