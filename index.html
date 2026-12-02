@@ -182,7 +182,7 @@
   <section id="sMode">
     <h2>Afhalen of bezorgen?</h2>
     <div class="modes">
-      <button class="mode" type="button" data-mode="afhalen" aria-pressed="false"><b>Afhalen</b><small>Sinterklaas box, cadeaubox of losse cookies</small></button>
+      <button class="mode" type="button" data-mode="afhalen" aria-pressed="false"><b>Afhalen</b><small id="afhaalSub">Sinterklaas box, cadeaubox of losse cookies</small></button>
       <button class="mode" type="button" data-mode="bezorgen" aria-pressed="false"><b>Bezorgen</b><small>Max. 4 losse cookies<br>+ €&nbsp;6,95 verzendkosten</small></button>
     </div>
   </section>
@@ -357,6 +357,7 @@ const state = {mode:null, qty:{}, day:null, box:[], boxes:[]};
 const $ = id => document.getElementById(id);
 
 function header(){
+  $("afhaalSub").textContent = sintOpen ? "Sinterklaas box, cadeaubox of losse cookies" : "Cadeaubox of losse cookies";
   $("intro").textContent = sintOpen ? `Sinterklaasbox, cadeaubox of losse cookies? Bestel vooraf en haal ze op, of laat cookies bezorgen!` : `Cadeaubox of losse cookies? Bestel vooraf en haal ze op, of laat cookies bezorgen!`;
   const lijst = days.map(x => kort(x.d));
   const dagNamen = lijst.length > 1 ? `zaterdag ${lijst.slice(0,-1).join(", ")} of ${lijst[lijst.length-1]}` : lijst.length ? `zaterdag ${lijst[0]}` : "";
