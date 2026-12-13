@@ -143,6 +143,13 @@
   label{display:block;font-weight:700;margin:18px 0 8px;color:var(--ink);font-size:.86rem}
   input,textarea{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font:inherit;color:var(--ink);text-align:center;transition:.15s}
   textarea{min-height:90px;resize:vertical}
+  .kaartopt{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 4px;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0}
+  .kaartopt input{appearance:none;-webkit-appearance:none;width:22px;height:22px;padding:0;margin:0;flex:none;border:1.5px solid var(--line);border-radius:7px;background:var(--bg);cursor:pointer;position:relative;transition:.15s}
+  .kaartopt input:checked{border-color:var(--brown);background:var(--soft)}
+  .kaartopt input:checked::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid var(--brown);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+  .kaartopt:has(input:checked){border-color:var(--brown);background:var(--soft)}
+  .kaartopt b{font-weight:800;white-space:nowrap}
+  #kaartVeld[hidden]{display:none}
   input:focus,textarea:focus{outline:0;border-color:var(--brown);background:var(--card);box-shadow:0 0 0 4px rgba(109,51,32,.08)}
   ::placeholder{color:#b89d88}
 
@@ -245,6 +252,11 @@
         <input id="straat" autocomplete="street-address">
         <label for="postcode">Postcode en plaats</label>
         <input id="postcode" autocomplete="postal-code">
+        <label class="kaartopt" for="kaartje"><input type="checkbox" id="kaartje"> <span>Persoonlijk kaartje toevoegen? <b>+ € 0,50</b></span></label>
+        <div id="kaartVeld" hidden>
+          <label for="kaartTekst">Tekst op het kaartje</label>
+          <textarea id="kaartTekst" maxlength="250" placeholder="Bijv. Fijne kerst! Liefs, Sanne"></textarea>
+        </div>
       </div>
       <label for="wish">Opmerking (optioneel)</label>
       <textarea id="wish" placeholder="Bijv. een vraag of bijzonderheid"></textarea>
@@ -306,6 +318,7 @@ const CONFIG = {
   extraVerzenddagen: [{datum:"2026-12-31", tot:"2026-12-30T12:00"}], // losse extra verzenddagen met eigen bestel-deadline
   verzenddag: 5,                     // bezorgen: verzonden op vrijdag (0=zo … 6=za)
   verzendkosten: 6.95,
+  kaartjePrijs: 0.50,                // persoonlijk kaartje (alleen bij bezorgen)
   maxBezorgen: 4,                    // max. aantal losse cookies bij bezorgen
   kerstBestellenTot: "2026-12-19T12:00", // Kerst cookie box: bestellen t/m deze datum en tijd
   kerstAfhaaldagen: ["2026-12-23","2026-12-24"], // afhaaldagen Kerst
@@ -502,7 +515,9 @@ function update(){
   state.boxes.forEach((b,i) => lines.push(`• Cadeaubox ${i+1} (${CONFIG.boxGrootte} stuks): ${boxSummary(b)} — ${eur(CONFIG.boxPrijs)}`));
   const bez = state.mode === "bezorgen";
   const verzend = bez && lines.length ? CONFIG.verzendkosten : 0;
-  const total = PRODUCTS.reduce((s,p) => s + (state.qty[p.id]||0)*p.price, 0) + state.boxes.length * CONFIG.boxPrijs + verzend;
+  const kaart = bez && $("kaartje").checked, kaartTekst = $("kaartTekst").value.trim();
+  $("kaartVeld").hidden = !kaart;
+  const total = PRODUCTS.reduce((s,p) => s + (state.qty[p.id]||0)*p.price, 0) + state.boxes.length * CONFIG.boxPrijs + verzend + (kaart ? CONFIG.kaartjePrijs : 0);
   let dag = "(nog kiezen)";
   if (state.day){ const x = curDays()[+state.day.slice(1)]; dag = bez ? fmt(x.d) : `${fmt(x.d)}, ${tijdVan(x)} uur`; }
   const straat = $("straat").value.trim(), postcode = $("postcode").value.trim();
@@ -511,11 +526,13 @@ function update(){
   const msg = [
     `Hoi ${CONFIG.bedrijfsnaam}! Ik wil graag bestellen:`, "",
     ...(lines.length ? lines : ["(nog niets gekozen)"]),
+    ...(kaart ? [`• Persoonlijk kaartje — ${eur(CONFIG.kaartjePrijs)}`] : []),
     ...(verzend ? [`• Verzendkosten — ${eur(verzend)}`] : []), "",
     ...(wish ? [`Opmerking: ${wish}`] : []),
     `Totaal: ${eur(total)}`,
     bez ? `Verzenden: ${dag}` : `Afhalen: ${dag}`,
     ...(bez ? [`Bezorgadres: ${straat || "(nog invullen)"}, ${postcode || "(nog invullen)"}`] : []),
+    ...(kaart ? [`Tekst kaartje: ${kaartTekst || "(nog invullen)"}`] : []),
     `Voor- en achternaam: ${name || "(nog invullen)"}`,
     ...(phone ? [`Telefoon: ${phone}`] : []), "",
     "Ik ontvang graag een bevestiging van mijn bestelling en het bijbehorende betaalverzoek."
@@ -533,6 +550,7 @@ function update(){
   else if (name.split(/\s+/).length < 2) problems.push("vul ook je achternaam in");
   if (!phone) problems.push("vul je telefoonnummer in");
   if (bez && (!straat || !postcode)) problems.push("vul je bezorgadres in");
+  if (kaart && !kaartTekst) problems.push("vul de tekst voor het kaartje in");
 
   const w = $("warn"), wa = $("wa");
   if (problems.length){
@@ -624,14 +642,15 @@ function buildOrder(){
   PRODUCTS.forEach(p => { const q = state.qty[p.id]; if (q) add(p.name, q, p.id === "kerst" ? "box" : "los"); });
   state.boxes.forEach(b => { add(`Cadeaubox (${CONFIG.boxGrootte})`, 1, "box"); b.forEach(id => add(prod(id).name, 1, "in box")); });
   const verzend = state.mode === "bezorgen" ? CONFIG.verzendkosten : 0;
-  const totaal = PRODUCTS.reduce((s,p) => s + (state.qty[p.id]||0)*p.price, 0) + state.boxes.length * CONFIG.boxPrijs + verzend;
+  const kaart = state.mode === "bezorgen" && $("kaartje").checked;
+  const totaal = PRODUCTS.reduce((s,p) => s + (state.qty[p.id]||0)*p.price, 0) + state.boxes.length * CONFIG.boxPrijs + verzend + (kaart ? CONFIG.kaartjePrijs : 0);
   const samenvatting = regels.filter(r => r.soort !== "in box").map(r => `${r.aantal}× ${r.product}`).join(", ")
     + (state.boxes.length ? ` (inhoud: ${state.boxes.map(boxSummary).join(" | ")})` : "");
   return {
     naam: $("name").value.trim(), telefoon: $("phone").value.trim(), opmerking: $("wish").value.trim(),
     afhaaldatum: iso(d), afhaaltijd: state.mode === "bezorgen" ? "verzenden" : tijdVan(x), producten: samenvatting,
     aantalStuks: pieces(), totaal: Math.round(totaal*100)/100,
-    methode: state.mode, verzendkosten: verzend, bezorgadres: state.mode === "bezorgen" ? `${$("straat").value.trim()}, ${$("postcode").value.trim()}` : "",
+    methode: state.mode, verzendkosten: verzend, kaartje: kaart, kaartTekst: kaart ? $("kaartTekst").value.trim() : "", bezorgadres: state.mode === "bezorgen" ? `${$("straat").value.trim()}, ${$("postcode").value.trim()}` : "",
     regels, bron: location.pathname === "/" ? "Startpagina" : location.pathname.replace("/","")
   };
 }
@@ -652,7 +671,8 @@ function sendOrder(){
 }
 $("wa").addEventListener("click", sendOrder);
 $("barBtn").addEventListener("click", sendOrder);
-["name","phone","wish","straat","postcode"].forEach(id => $(id).addEventListener("input", update));
+["name","phone","wish","straat","postcode","kaartTekst"].forEach(id => $(id).addEventListener("input", update));
+$("kaartje").addEventListener("change", update);
 
 let barVisible = false, step4InView = false;
 try {
