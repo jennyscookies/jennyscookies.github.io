@@ -320,7 +320,7 @@ const CONFIG = {
   verzendkosten: 6.95,
   kaartjePrijs: 0.50,                // persoonlijk kaartje (alleen bij bezorgen)
   maxBezorgen: 4,                    // max. aantal losse cookies bij bezorgen
-  kerstBestellenTot: "2026-12-19T12:00", // Kerst cookie box: bestellen t/m deze datum en tijd
+  kerstBestellenTot: "2026-12-19T23:59", // Kerst cookie box: bestellen t/m deze dag (hele dag)
   kerstAfhaaldagen: ["2026-12-23","2026-12-24"], // afhaaldagen Kerst
   kerstAfhaaltijd: "16:00–17:00",
   kerstOokOp: ["2026-12-19","2026-12-26"],        // Kerst cookie box ook af te halen op deze gewone afhaaldag(en)
@@ -425,7 +425,7 @@ function renderProducts(){
   $("sintCard").innerHTML = `
     <div class="plate ${p.img2 ? "duo" : ""}">${p.img2 ? `<img src="${p.img2}" alt="${p.name} dicht">` : ""}<img src="${p.img}" alt="${p.name}"></div>
     <h3>${p.name}</h3>
-    <p class="sintnote">Bestellen t/m ${DAGEN[kerstDeadline.getDay()]} ${kerstDeadline.getDate()} ${MAANDEN[kerstDeadline.getMonth()]} ${kerstDeadline.getHours()}:00 uur</p>
+    <p class="sintnote">Bestellen t/m ${DAGEN[kerstDeadline.getDay()]} ${kerstDeadline.getDate()} ${MAANDEN[kerstDeadline.getMonth()]}</p>
     <p class="sintintro">${p.intro}</p>
     <ul>${p.inhoud.map(i => `<li>${i}</li>`).join("")}</ul>
     <div class="pr">${eur(p.price)}<small>${p.unit}</small></div>
@@ -496,9 +496,9 @@ function renderDays(){
   const lijst = curDays();
   $("deadlineNote").innerHTML = !lijst.length
     ? `Er kan op dit moment niet besteld worden. Houd Instagram in de gaten voor nieuwe data!`
-    : bez ? `Bestel vóór ${DAGEN[CONFIG.deadlineDag]} ${CONFIG.deadlineUur}:00 uur, dan wordt je bestelling ${DAGEN[CONFIG.verzenddag]} verzonden.${kvdays.length ? `<br>Kerst: bestel uiterlijk ${DAGEN[kerstDeadline.getDay()]} ${kerstDeadline.getDate()} december ${kerstDeadline.getHours()}:00 uur, dan kun je kiezen voor verzenden op ${kvdays.map(x => `${["zo","ma","di","wo","do","vr","za"][x.d.getDay()]} ${x.d.getDate()}`).join(", ").replace(/, ([^,]*)$/, " of $1")} december.` : ""}<br>Let op: de verzenddag is niet automatisch de bezorgdag.<br>Verzending alleen binnen Nederland.`
+    : bez ? `Bestel vóór ${DAGEN[CONFIG.deadlineDag]} ${CONFIG.deadlineUur}:00 uur, dan wordt je bestelling ${DAGEN[CONFIG.verzenddag]} verzonden.${kvdays.length ? `<br>Kerst: bestel uiterlijk ${DAGEN[kerstDeadline.getDay()]} ${kerstDeadline.getDate()} december, dan kun je kiezen voor verzenden op ${kvdays.map(x => `${["zo","ma","di","wo","do","vr","za"][x.d.getDay()]} ${x.d.getDate()}`).join(", ").replace(/, ([^,]*)$/, " of $1")} december.` : ""}<br>Let op: de verzenddag is niet automatisch de bezorgdag.<br>Verzending alleen binnen Nederland.`
           : `Bestellen kan tot de ${DAGEN[CONFIG.deadlineDag]} vóór je afhaaldag, ${CONFIG.deadlineUur}:00 uur.`
-            + (kerstOpen ? `<br>Afhalen op ${kdays.map(x => `${x.d.getDate()}`).join(" of ")} december: bestellen t/m ${DAGEN[kerstDeadline.getDay()]} ${kerstDeadline.getDate()} december ${kerstDeadline.getHours()}:00 uur.` : "");
+            + (kerstOpen ? `<br>Afhalen op ${kdays.map(x => `${x.d.getDate()}`).join(" of ")} december: bestellen t/m ${DAGEN[kerstDeadline.getDay()]} ${kerstDeadline.getDate()} december.` : "");
   const opts = lijst.map((x,i) => ({key:"d"+i, d:x.d, title:fmt(x.d), sub: bez ? `Verzenddag` : `${tijdVan(x)} uur`, wide:true}));
   const metKerst = !bez && (state.qty.kerst||0) > 0;
   opts.forEach((o,i) => { if (metKerst && !kerstOk(lijst[i])){ o.dis = true; o.sub += `<br>Kerst cookie box alleen op ${lijst.filter(kerstOk).map(x => kort(x.d)).join(", ")}`; } });
