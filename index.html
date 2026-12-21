@@ -312,9 +312,10 @@ const CONFIG = {
   afhaaltijd: "10:00–11:00",
   afhaaldagen: [6],                  // 0=zo … 5=vr, 6=za
   deadlineDag: 3, deadlineUur: 12,   // bestellen tot woensdag 12:00
-  wekenVooruit: 4,                   // zoveel komende afhaal-/verzenddagen tonen
+  wekenVooruit: 12,                  // maximaal zoveel komende afhaal-/verzenddagen tonen
+  laatsteAfhaaldag: "2027-01-30",    // voorlopig de laatste afhaalzaterdag (leeg laten = geen grens)
   overslaan: ["2026-12-25","2027-01-01"], // datums zonder afhalen/verzenden (Eerste Kerstdag, Nieuwjaarsdag)
-  laatsteVerzenddag: "2027-01-08",   // voorlopig de laatste verzenddag (leeg laten = geen grens)
+  laatsteVerzenddag: "2027-01-29",   // voorlopig de laatste verzenddag (leeg laten = geen grens)
   extraVerzenddagen: [{datum:"2026-12-31", tot:"2026-12-30T12:00"}], // losse extra verzenddagen met eigen bestel-deadline
   verzenddag: 5,                     // bezorgen: verzonden op vrijdag (0=zo … 6=za)
   verzendkosten: 6.95,
@@ -385,7 +386,8 @@ const genDays = dag => {
 const kerstDeadline = new Date(CONFIG.kerstBestellenTot + ":00");
 const kdays = new Date() < kerstDeadline                // kerst-afhaaldagen (bestellen t/m kerstBestellenTot)
   ? CONFIG.kerstAfhaaldagen.map(s => ({d:new Date(s + "T12:00:00"), dl:kerstDeadline, tijd:CONFIG.kerstAfhaaltijd, kerst:true})) : [];
-const days = genDays(CONFIG.afhaaldagen[0]).concat(kdays).sort((a,b) => a.d - b.d);   // afhaalzaterdagen + kerstdagen
+const days = genDays(CONFIG.afhaaldagen[0]).concat(kdays).sort((a,b) => a.d - b.d)
+  .filter(x => !CONFIG.laatsteAfhaaldag || x.d <= new Date(CONFIG.laatsteAfhaaldag + "T23:59:59"));   // afhaalzaterdagen + kerstdagen
 const kvdays = new Date() < kerstDeadline
   ? CONFIG.kerstVerzenddagen.map(s => ({d:new Date(s + "T12:00:00"), dl:kerstDeadline, kerst:true})) : [];
 const xvdays = CONFIG.extraVerzenddagen.map(x => ({d:new Date(x.datum + "T12:00:00"), dl:new Date(x.tot + ":00")})).filter(x => new Date() < x.dl);
