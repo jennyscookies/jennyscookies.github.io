@@ -250,8 +250,10 @@
         <p class="note">Verzending alleen binnen Nederland</p>
         <label for="straat">Straat en huisnummer</label>
         <input id="straat" autocomplete="street-address">
-        <label for="postcode">Postcode en plaats</label>
-        <input id="postcode" autocomplete="postal-code">
+        <label for="postcode">Postcode</label>
+        <input id="postcode" autocomplete="postal-code" maxlength="7" placeholder="1234 AB">
+        <label for="plaats">Woonplaats</label>
+        <input id="plaats" autocomplete="address-level2">
         <label class="kaartopt" for="kaartje"><input type="checkbox" id="kaartje"> <span>Persoonlijk kaartje toevoegen? <b>+ € 0,50</b></span></label>
         <div id="kaartVeld" hidden>
           <label for="kaartTekst">Tekst op het kaartje</label>
@@ -522,7 +524,7 @@ function update(){
   const total = PRODUCTS.reduce((s,p) => s + (state.qty[p.id]||0)*p.price, 0) + state.boxes.length * CONFIG.boxPrijs + verzend + (kaart ? CONFIG.kaartjePrijs : 0);
   let dag = "(nog kiezen)";
   if (state.day){ const x = curDays()[+state.day.slice(1)]; dag = bez ? fmt(x.d) : `${fmt(x.d)}, ${tijdVan(x)} uur`; }
-  const straat = $("straat").value.trim(), postcode = $("postcode").value.trim();
+  const straat = $("straat").value.trim(), postcode = $("postcode").value.trim().toUpperCase(), plaats = $("plaats").value.trim();
   const name = $("name").value.trim(), phone = $("phone").value.trim(), wish = $("wish").value.trim();
 
   const msg = [
@@ -533,7 +535,7 @@ function update(){
     ...(wish ? [`Opmerking: ${wish}`] : []),
     `Totaal: ${eur(total)}`,
     bez ? `Verzenden: ${dag}` : `Afhalen: ${dag}`,
-    ...(bez ? [`Bezorgadres: ${straat || "(nog invullen)"}, ${postcode || "(nog invullen)"}`] : []),
+    ...(bez ? [`Bezorgadres: ${straat || "(nog invullen)"}, ${postcode || "(postcode nog invullen)"} ${plaats || "(woonplaats nog invullen)"}`] : []),
     ...(kaart ? [`Tekst kaartje: ${kaartTekst || "(nog invullen)"}`] : []),
     `Voor- en achternaam: ${name || "(nog invullen)"}`,
     ...(phone ? [`Telefoon: ${phone}`] : []), "",
@@ -551,7 +553,10 @@ function update(){
   if (!name) problems.push("vul je voor- en achternaam in");
   else if (name.split(/\s+/).length < 2) problems.push("vul ook je achternaam in");
   if (!phone) problems.push("vul je telefoonnummer in");
-  if (bez && (!straat || !postcode)) problems.push("vul je bezorgadres in");
+  if (bez && !straat) problems.push("vul je straat en huisnummer in");
+  if (bez && !postcode) problems.push("vul je postcode in");
+  else if (bez && !/^[1-9][0-9]{3} ?[A-Z]{2}$/.test(postcode)) problems.push("vul een geldige postcode in (bijv. 1234 AB)");
+  if (bez && !plaats) problems.push("vul je woonplaats in");
   if (kaart && !kaartTekst) problems.push("vul de tekst voor het kaartje in");
 
   const w = $("warn"), wa = $("wa");
@@ -652,7 +657,7 @@ function buildOrder(){
     naam: $("name").value.trim(), telefoon: $("phone").value.trim(), opmerking: $("wish").value.trim(),
     afhaaldatum: iso(d), afhaaltijd: state.mode === "bezorgen" ? "verzenden" : tijdVan(x), producten: samenvatting,
     aantalStuks: pieces(), totaal: Math.round(totaal*100)/100,
-    methode: state.mode, verzendkosten: verzend, kaartje: kaart, kaartTekst: kaart ? $("kaartTekst").value.trim() : "", bezorgadres: state.mode === "bezorgen" ? `${$("straat").value.trim()}, ${$("postcode").value.trim()}` : "",
+    methode: state.mode, verzendkosten: verzend, kaartje: kaart, kaartTekst: kaart ? $("kaartTekst").value.trim() : "", bezorgadres: state.mode === "bezorgen" ? `${$("straat").value.trim()}, ${$("postcode").value.trim().toUpperCase()} ${$("plaats").value.trim()}` : "",
     regels, bron: location.pathname === "/" ? "Startpagina" : location.pathname.replace("/","")
   };
 }
@@ -673,7 +678,7 @@ function sendOrder(){
 }
 $("wa").addEventListener("click", sendOrder);
 $("barBtn").addEventListener("click", sendOrder);
-["name","phone","wish","straat","postcode","kaartTekst"].forEach(id => $(id).addEventListener("input", update));
+["name","phone","wish","straat","postcode","plaats","kaartTekst"].forEach(id => $(id).addEventListener("input", update));
 $("kaartje").addEventListener("change", update);
 
 let barVisible = false, step4InView = false;
