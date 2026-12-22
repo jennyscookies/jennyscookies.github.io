@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://jennyscookies.nl/sitemap.xml
