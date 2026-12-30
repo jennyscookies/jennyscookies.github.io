@@ -1,0 +1,17 @@
+# Instellingen voor GitHub Pages (Jekyll).
+# De sitemap (https://jennyscookies.nl/sitemap.xml) wordt bij elke wijziging automatisch
+# opnieuw gemaakt door de plugin jekyll-sitemap: elke .html-pagina komt er vanzelf in.
+url: "https://jennyscookies.nl"
+plugins:
+  - jekyll-sitemap
+
+# Pagina's die alleen doorsturen naar de homepage horen niet in de sitemap.
+defaults:
+  - scope:
+      path: "bestellen.html"
+    values:
+      sitemap: false
+  - scope:
+      path: "sinterklaas.html"
+    values:
+      sitemap: false
