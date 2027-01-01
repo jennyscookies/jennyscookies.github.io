@@ -845,8 +845,8 @@ function applyMode(){
   $("sCake").hidden = !gekozen || bez || state.cat !== "los";   // cookie cakes alleen afhalen
   $("sLos").hidden = !gekozen || state.cat !== "los";
   ["s3","s4","s5"].forEach(id => $(id).hidden = !gekozen || !state.cat);
-  $("sGratis").hidden = !actieOpen || !gekozen || !state.cat || (!bez && state.cat !== "los");   // afhalen: alleen bij losse cookies
-  $("gratisNote").innerHTML = `Alleen in januari: bij je bestelling${bez ? "" : " van losse cookies"} krijg je <b>1 loaded cookie gratis</b>. Kies hieronder welke smaak je wilt.`;
+  $("sGratis").hidden = !actieOpen || !gekozen || !state.cat ;   // afhalen: bij losse cookies of een cadeaubox (max. 1 gratis per bestelling)
+  $("gratisNote").innerHTML = `Alleen in januari: bij je bestelling${bez ? "" : " van losse cookies of een cadeaubox"} krijg je <b>1 loaded cookie gratis</b>. Kies hieronder welke smaak je wilt.`;
   if (actieOpen) renderGratis();   // pas na het kiezen van een categorie
   if (!bez) state.pak = null;
   if (bez){
@@ -990,7 +990,7 @@ function update(){
   const lines = PRODUCTS.filter(p => state.qty[p.id]).map(p =>
     `• ${state.qty[p.id]}× ${p.name} — ${eur(state.qty[p.id]*p.price)}`);
   state.boxes.forEach((b,i) => lines.push(`• Cadeaubox ${i+1} (${CONFIG.boxGrootte} stuks): ${boxSummary(b)} — ${eur(CONFIG.boxPrijs)}`));
-  const gratisTelt = actieOpen && state.gratis && (state.mode === 'bezorgen' ? lines.length > 0 : LOSSE().some(p => !p.cake && state.qty[p.id] > 0));
+  const gratisTelt = actieOpen && state.gratis && (state.mode === 'bezorgen' ? lines.length > 0 : (state.boxes.length > 0 || LOSSE().some(p => !p.cake && state.qty[p.id] > 0)));
   if (gratisTelt) lines.push(`• 1× ${prod(state.gratis).name} (gratis, januari-actie) — ${eur(0)}`);
   const bez = state.mode === "bezorgen";
   const verzend = bez && lines.length ? CONFIG.verzendkosten : 0;
@@ -1161,7 +1161,7 @@ function buildOrder(){
   };
   PRODUCTS.forEach(p => { const q = state.qty[p.id]; if (q) add(p.name, q, p.id === "kerst" ? "box" : p.cake ? "cake" : "los"); });
   state.boxes.forEach(b => { add(`Cadeaubox (${CONFIG.boxGrootte})`, 1, "box"); b.forEach(id => add(prod(id).name, 1, "in box")); });
-  if (actieOpen && state.gratis && (state.mode === "bezorgen" || LOSSE().some(p => !p.cake && state.qty[p.id] > 0))) add(`${prod(state.gratis).name} (gratis, januari-actie)`, 1, "gratis");
+  if (actieOpen && state.gratis && (state.mode === "bezorgen" || state.boxes.length > 0 || LOSSE().some(p => !p.cake && state.qty[p.id] > 0))) add(`${prod(state.gratis).name} (gratis, januari-actie)`, 1, "gratis");
   const verzend = state.mode === "bezorgen" ? CONFIG.verzendkosten : 0;
   const kaart = state.mode === "bezorgen" && $("kaartje").checked;
   const totaal = PRODUCTS.reduce((s,p) => s + (state.qty[p.id]||0)*p.price, 0) + state.boxes.length * CONFIG.boxPrijs + verzend + (kaart ? CONFIG.kaartjePrijs : 0);
